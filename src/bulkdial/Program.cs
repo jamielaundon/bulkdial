@@ -42,11 +42,11 @@ namespace bulkdial
                 return 0;
             }
 
-            if (args.Length != 2)
+            if (args.Length < 2 || args.Length > 3)
             {
                 ShowError(args.Length < 2
                     ? "The number of calls is missing."
-                    : "Too many arguments. Write the phone number without spaces.");
+                    : "Too many arguments. Write the phone number and the message name without spaces.");
                 Console.WriteLine();
                 ShowHelp();
                 return 1;
@@ -56,7 +56,7 @@ namespace bulkdial
             {
                 string toNumber = ParseNumber(args[0]);
                 int count = ParseCallCount(args[1]);
-                Dial(Settings.Load(), toNumber, count);
+                Dial(Settings.Load(), toNumber, count, args.Length == 3 ? args[2] : null);
                 return 0;
             }
             catch (UserException ex)
@@ -81,14 +81,24 @@ namespace bulkdial
             Console.WriteLine("Calls one number several times, to test phone systems.");
             Console.WriteLine("Every call spends money from your Twilio account.");
             Console.WriteLine();
-            Console.WriteLine("Usage:    bulkdial <number> <number of calls>");
+            Console.WriteLine("Usage:    bulkdial <number> <number of calls> [message]");
             Console.WriteLine("Example:  bulkdial +441632960001 5");
             Console.WriteLine();
             Console.WriteLine("  <number>           {0}", NumberFormat);
             Console.WriteLine("  <number of calls>  from 1 to {0}", MaxCalls);
+            Console.WriteLine("  [message]          name of a message in your settings; leave it out for the default");
             Console.WriteLine();
             Console.WriteLine("Settings: {0}", Settings.FilePath);
             Console.WriteLine("          To create it, copy {0} and fill in your Twilio details.", Settings.ExampleFileName);
+
+            try
+            {
+                Console.WriteLine("Messages: {0}", Settings.Load().DescribeMessages());
+            }
+            catch (Exception)
+            {
+                // Help still has to work before the settings are filled in.
+            }
         }
 
         public static bool IsInternationalNumber(string value)
@@ -125,24 +135,25 @@ namespace bulkdial
             return count;
         }
 
-        private static void Dial(Settings settings, string toNumber, int count)
+        private static void Dial(Settings settings, string toNumber, int count, string messageName)
         {
+            Message message = settings.GetMessage(messageName);
             Console.WriteLine("Number to dial: {0}", toNumber);
             Console.WriteLine("Number of calls: {0}", count);
-            Console.WriteLine("Twiml URL: {0}", settings.TwimlUrl);
+            Console.WriteLine("Message: {0}", messageName ?? (string.IsNullOrWhiteSpace(settings.DefaultMessage) ? settings.TwimlUrl : $"{settings.DefaultMessage} (default)"));
             Console.WriteLine();
 
             TwilioClient.Init(settings.ApiKeySid, settings.ApiKeyClientSecret, settings.AccountSid);
 
             var to = new PhoneNumber(toNumber);
             var from = new PhoneNumber(settings.FromNumber);
-            var twimlUrl = new Uri(settings.TwimlUrl);
+            Twiml twiml = message.Twiml == null ? null : new Twiml(message.Twiml);
 
             for (int i = 0; i < count; i++)
             {
                 try
                 {
-                    CallResource call = CallResource.Create(to, from, url: twimlUrl);
+                    CallResource call = CallResource.Create(to, from, url: message.Url, twiml: twiml);
                     Console.WriteLine("{0} {1} {2}", DateTime.Now.ToLongTimeString(), call.ToFormatted, call.Sid);
                 }
                 catch (TwilioException ex)

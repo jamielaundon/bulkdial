@@ -30,7 +30,10 @@ You don't need to install anything else.
      "apiKeySid": "SKxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
      "apiKeyClientSecret": "your client secret",
      "fromNumber": "+441632960001",
-     "twimlUrl": "https://handler.twilio.com/twiml/..."
+     "defaultMessage": "test",
+     "messages": {
+       "test": "This is a test call. Goodbye."
+     }
    }
    ```
 
@@ -40,7 +43,8 @@ You don't need to install anything else.
 | `apiKeySid` | The ID of an API key, starting with `SK` | **SID**, when you create an API key in the Twilio console |
 | `apiKeyClientSecret` | The password for that API key | **Client secret**, shown only once, when you create the key |
 | `fromNumber` | The Twilio number the calls come from | Your phone numbers in the Twilio console |
-| `twimlUrl` | The web address that tells Twilio what to do when the call is answered, such as play a message | See [Choose what the call says](#choose-what-the-call-says) |
+| `messages` | The messages a call can say, each with a name you choose | See [Choose what the call says](#choose-what-the-call-says) |
+| `defaultMessage` | The name of the message to use when you don't pick one | One of the names in `messages` |
 
 Use a separate API key just for this program, so you can cancel it without
 affecting anything else. If Twilio offers you a restricted key, it only needs
@@ -51,24 +55,31 @@ account. Delete it before you share the folder.
 
 ### Choose what the call says
 
-TwiML is Twilio's language for telling a call what to do. To write your own
-message:
+Put as many messages as you like in `messages`. Each can be written in one of these
+ways:
 
-1. In the Twilio console, look under **Builder Tools** for **TwiML Bins** and
-   create one.
-2. Paste in this example and change the words to suit:
+```json
+"defaultMessage": "test",
+"messages": {
+  "test": "This is a test call. Goodbye.",
+  "long": [
+    "Hello, this is a test number used to test a phone system. Please ignore this call.",
+    "Goodbye."
+  ],
+  "british": "<Response><Say language='en-GB'>This is a test call.</Say></Response>",
+  "online": "https://handler.twilio.com/twiml/..."
+}
+```
 
-   ```xml
-   <?xml version="1.0" encoding="UTF-8"?>
-   <Response>
-     <Say>Hello, this is a test number used to test a phone system. Please ignore this call.</Say>
-     <Say>Hello, this is a test number used to test a phone system. Please ignore this call.</Say>
-     <Say>Hello, this is a test number used to test a phone system. Please ignore this call.</Say>
-     <Say>Goodbye.</Say>
-   </Response>
-   ```
+- **Plain text** (`test`) is read out by Twilio. This is all most messages need.
+- **A list** (`long`) is read out one line after another.
+- **TwiML** (`british`) is Twilio's language for calls. Use it to change the voice,
+  add pauses or play a recording. Write `'` instead of `"` inside it, because `"`
+  ends the text in a JSON file. Long TwiML can be split into a list of lines.
+- **A web address** (`online`) tells Twilio to fetch the TwiML from there, such as
+  from a TwiML Bin in the Twilio console. It must start with `https://`.
 
-3. Save it, then copy its web address into `twimlUrl` in `bulkdial.json`.
+Settings files from before version 1.1 that have `twimlUrl` instead still work.
 
 ## Make some calls
 
@@ -79,6 +90,12 @@ many calls to make. This makes 5 calls:
 .\bulkdial +441632960001 5
 ```
 
+That uses your default message. To use another, add its name:
+
+```
+.\bulkdial +441632960001 5 british
+```
+
 Write the number with its country code and no spaces: `+441632960001`, not
 `01632 960001`.
 
@@ -86,7 +103,7 @@ Twilio is asked to start the calls one after another, without waiting for each t
 finish, so several can be ringing at once. You see a line for each call as it
 starts.
 
-To see the help, run `.\bulkdial` on its own.
+To see the help and a list of your messages, run `.\bulkdial` on its own.
 
 ## If something goes wrong
 
@@ -97,6 +114,7 @@ The program tells you what the problem is and stops at the first call that fails
 | There is no settings file | Do step 2 above. Check that the file isn't really named `bulkdial.json.txt`. |
 | The settings file has a mistake | Look at the line it mentions for a missing quote or comma. |
 | Please fix these settings | Correct each setting it lists. |
+| There is no message called ... | Use one of the names it lists, or add the message to `bulkdial.json`. |
 | Twilio did not accept your login | Check `accountSid` and `apiKeySid` against the Twilio console. If you no longer have the client secret, create a new key. |
 | Twilio refused it | Read Twilio's reason, and follow the link if there is one. |
 | There was no usable reply from Twilio | Check your internet connection. Check the Twilio call log before trying again, because the call may have gone through. |
