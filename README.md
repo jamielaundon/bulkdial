@@ -1,7 +1,7 @@
 # bulkdial
 
 A small Windows program that rings one phone number up to 100 times, using your
-[Twilio](https://www.twilio.com) account. It was made for testing phone systems.
+[Twilio](https://www.twilio.com) account. Once the voice call is answered, it reads a message defined in the config file. It was made for testing phone systems with real calls, and to see behaviour when ISDN30 or SIP trunks are busy.
 
 > **Every call costs money from your Twilio account.** Only ring numbers you have
 > permission to test.
@@ -13,7 +13,7 @@ You need:
 - a 64-bit Windows PC
 - a Twilio account with a phone number that can make calls
 
-You don't need to install anything else.
+You don't need to install anything else. A Twilio account will need to be loaded with credit, typically $20 to start with. You may get best results if you set up a valid outgoing caller ID so that test calls are easily identified from real calls.
 
 ## Set it up
 
