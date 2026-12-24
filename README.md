@@ -74,7 +74,9 @@ ways:
 - **Plain text** (`test`) is read out by Twilio. This is all most messages need.
 - **A list** (`long`) is read out one line after another.
 - **TwiML** (`british`) is Twilio's language for calls. Use it to change the voice,
-  add pauses or play a recording. Write `'` instead of `"` inside it, because `"`
+  add pauses or play a recording. See
+  [Twilio's TwiML documentation](https://www.twilio.com/docs/voice/twiml) for
+  everything it can do. Write `'` instead of `"` inside it, because `"`
   ends the text in a JSON file. Long TwiML can be split into a list of lines.
 - **A web address** (`online`) tells Twilio to fetch the TwiML from there, such as
   from a TwiML Bin in the Twilio console. It must start with `https://`.
