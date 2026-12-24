@@ -1,0 +1,13 @@
+# Build output
+bin/
+obj/
+publish/
+
+# Editor files
+.vs/
+.vscode/
+.idea/
+*.user
+
+# Your Twilio details
+bulkdial.json

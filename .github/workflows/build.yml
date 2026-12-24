@@ -1,0 +1,87 @@
+name: Build
+
+on:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Publish a release (main branch only)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build
+        run: dotnet publish src/bulkdial/bulkdial.csproj -c Release -r win-x64 --self-contained -p:RestoreLockedMode=true -p:DebugType=none -o publish
+
+      # No credentials here, so nothing can be dialled.
+      - name: Check that it runs
+        run: |
+          publish/bulkdial.exe < /dev/null
+          if output=$(publish/bulkdial.exe +441632960001 1 < /dev/null 2>&1); then
+            echo "Expected a failure without credentials"; exit 1
+          fi
+          echo "$output"
+          grep -q "There is no settings file" <<< "$output"
+
+      - name: Add the README and licence
+        run: cp README.md LICENSE publish/
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: bulkdial-win-x64
+          path: publish/
+          if-no-files-found: error
+
+  release:
+    if: github.event_name == 'workflow_dispatch' && inputs.release
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Require the default branch
+        if: github.ref_name != github.event.repository.default_branch
+        run: |
+          echo "::error::Releases can only be published from the default branch"
+          exit 1
+
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: bulkdial-win-x64
+          path: publish
+
+      # Fails if this version has already been released.
+      - name: Publish the release
+        run: |
+          version=$(sed -n 's|.*<Version>\(.*\)</Version>.*|\1|p' src/bulkdial/bulkdial.csproj)
+          test -n "$version"
+          zip="bulkdial-$version-win-x64.zip"
+          (cd publish && zip -r "../$zip" .)
+          gh release create "v$version" "$zip" --target "$GITHUB_SHA" --title "bulkdial $version" --generate-notes

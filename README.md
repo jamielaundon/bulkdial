@@ -1,0 +1,133 @@
+# bulkdial
+
+A small Windows program that rings one phone number up to 100 times, using your
+[Twilio](https://www.twilio.com) account. It was made for testing phone systems.
+
+> **Every call costs money from your Twilio account.** Only ring numbers you have
+> permission to test.
+
+## Before you start
+
+You need:
+
+- a 64-bit Windows PC
+- a Twilio account with a phone number that can make calls
+
+You don't need to install anything else.
+
+## Set it up
+
+1. Download the zip file from the
+   [latest release](https://github.com/jamielaundon/bulkdial/releases/latest) and
+   extract it to a folder.
+2. In that folder, make a copy of `bulkdial.example.json` and name the copy
+   `bulkdial.json`.
+3. Open `bulkdial.json` in Notepad and put your details between the quotes:
+
+   ```json
+   {
+     "accountSid": "ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "apiKeySid": "SKxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "apiKeyClientSecret": "your client secret",
+     "fromNumber": "+441632960001",
+     "twimlUrl": "https://handler.twilio.com/twiml/..."
+   }
+   ```
+
+| Setting | What it is | Where to find it |
+| --- | --- | --- |
+| `accountSid` | Your account's ID, starting with `AC` | Twilio console |
+| `apiKeySid` | The ID of an API key, starting with `SK` | **SID**, when you create an API key in the Twilio console |
+| `apiKeyClientSecret` | The password for that API key | **Client secret**, shown only once, when you create the key |
+| `fromNumber` | The Twilio number the calls come from | Your phone numbers in the Twilio console |
+| `twimlUrl` | The web address that tells Twilio what to do when the call is answered, such as play a message | See [Choose what the call says](#choose-what-the-call-says) |
+
+Use a separate API key just for this program, so you can cancel it without
+affecting anything else. If Twilio offers you a restricted key, it only needs
+permission to make calls.
+
+**Keep `bulkdial.json` private.** Anyone who has it can spend money on your Twilio
+account. Delete it before you share the folder.
+
+### Choose what the call says
+
+TwiML is Twilio's language for telling a call what to do. To write your own
+message:
+
+1. In the Twilio console, look under **Builder Tools** for **TwiML Bins** and
+   create one.
+2. Paste in this example and change the words to suit:
+
+   ```xml
+   <?xml version="1.0" encoding="UTF-8"?>
+   <Response>
+     <Say>Hello, this is a test number used to test a phone system. Please ignore this call.</Say>
+     <Say>Hello, this is a test number used to test a phone system. Please ignore this call.</Say>
+     <Say>Hello, this is a test number used to test a phone system. Please ignore this call.</Say>
+     <Say>Goodbye.</Say>
+   </Response>
+   ```
+
+3. Save it, then copy its web address into `twimlUrl` in `bulkdial.json`.
+
+## Make some calls
+
+Open Command Prompt or PowerShell in the folder. Type the number to ring, then how
+many calls to make. This makes 5 calls:
+
+```
+.\bulkdial +441632960001 5
+```
+
+Write the number with its country code and no spaces: `+441632960001`, not
+`01632 960001`.
+
+Twilio is asked to start the calls one after another, without waiting for each to
+finish, so several can be ringing at once. You see a line for each call as it
+starts.
+
+To see the help, run `.\bulkdial` on its own.
+
+## If something goes wrong
+
+The program tells you what the problem is and stops at the first call that fails.
+
+| Message | What to do |
+| --- | --- |
+| There is no settings file | Do step 2 above. Check that the file isn't really named `bulkdial.json.txt`. |
+| The settings file has a mistake | Look at the line it mentions for a missing quote or comma. |
+| Please fix these settings | Correct each setting it lists. |
+| Twilio did not accept your login | Check `accountSid` and `apiKeySid` against the Twilio console. If you no longer have the client secret, create a new key. |
+| Twilio refused it | Read Twilio's reason, and follow the link if there is one. |
+| There was no usable reply from Twilio | Check your internet connection. Check the Twilio call log before trying again, because the call may have gone through. |
+
+## For developers
+
+The code is in `src/bulkdial` and uses .NET 10.
+
+**Build on GitHub.** Every push is built automatically. To start a build yourself,
+go to **Actions > Build > Run workflow**. When it finishes, download
+`bulkdial-win-x64` from the bottom of the run's page.
+
+**Publish a release.**
+
+1. Increase `<Version>` in `src/bulkdial/bulkdial.csproj` and merge to `main`.
+2. Go to **Actions > Build > Run workflow**, choose `main`, tick **Publish a
+   release** and run it.
+
+**Build on your own computer.** Install the
+[.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), then run this
+from the top folder of the project. The program ends up in `publish`.
+
+```
+dotnet publish src/bulkdial/bulkdial.csproj -c Release -r win-x64 --self-contained -o publish
+```
+
+You can keep a `bulkdial.json` in `src/bulkdial` and the build will copy it for
+you. Git ignores that file. Never put real details in `bulkdial.example.json`.
+
+**In scripts,** the exit code is 0 if every call started and 1 if anything failed.
+
+## Licence
+
+[MIT](LICENSE)
