@@ -3,5 +3,15 @@
   "apiKeySid": "",
   "apiKeyClientSecret": "",
   "fromNumber": "",
-  "twimlUrl": ""
+  "defaultMessage": "test",
+  "messages": {
+    "test": [
+      "Hello, this is a test number used to test a phone system. Please ignore this call.",
+      "Hello, this is a test number used to test a phone system. Please ignore this call.",
+      "Hello, this is a test number used to test a phone system. Please ignore this call.",
+      "Goodbye."
+    ],
+    "short": "This is a test call. Goodbye.",
+    "british": "<Response><Say language='en-GB'>This is a test call.</Say><Pause length='5'/><Say language='en-GB'>Goodbye.</Say></Response>"
+  }
 }

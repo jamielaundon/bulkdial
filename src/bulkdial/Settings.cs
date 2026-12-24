@@ -28,6 +28,12 @@ namespace bulkdial
         public string ApiKeySid { get; set; }
         public string ApiKeyClientSecret { get; set; }
         public string FromNumber { get; set; }
+
+        /// <summary>The message to use when none is named on the command line.</summary>
+        public string DefaultMessage { get; set; }
+        public Dictionary<string, JsonElement> Messages { get; set; }
+
+        /// <summary>Used only when there is no default message.</summary>
         public string TwimlUrl { get; set; }
 
         [JsonExtensionData]
@@ -44,6 +50,42 @@ namespace bulkdial
             }
 
             return settings;
+        }
+
+        /// <summary>Finds a message by name, or the default if the name is null.</summary>
+        public Message GetMessage(string name)
+        {
+            if (name == null && string.IsNullOrWhiteSpace(DefaultMessage))
+            {
+                return new Message(Message.ParseUrl(TwimlUrl));
+            }
+
+            string key = FindMessageName(name ?? DefaultMessage);
+            if (key == null)
+            {
+                throw new UserException($"There is no message called \"{name}\" in {FileName}. "
+                    + (HasMessages ? $"Choose from: {DescribeMessages()}" : "It has no messages yet."));
+            }
+
+            return Message.Parse(Messages[key]);
+        }
+
+        public string DescribeMessages()
+        {
+            if (!HasMessages)
+            {
+                return "none";
+            }
+
+            string defaultName = FindMessageName(DefaultMessage);
+            return string.Join(", ", Messages.Keys.Select(name => name == defaultName ? $"{name} (default)" : name));
+        }
+
+        private bool HasMessages => Messages?.Count > 0;
+
+        private string FindMessageName(string name)
+        {
+            return Messages?.Keys.FirstOrDefault(key => key.Equals(name, StringComparison.OrdinalIgnoreCase));
         }
 
         private static Settings Read()
@@ -84,7 +126,7 @@ namespace bulkdial
         {
             foreach (string name in Unknown?.Keys ?? Enumerable.Empty<string>())
             {
-                yield return $"\"{name}\" is not a setting. Use accountSid, apiKeySid, apiKeyClientSecret, fromNumber and twimlUrl";
+                yield return $"\"{name}\" is not a setting. Use accountSid, apiKeySid, apiKeyClientSecret, fromNumber, defaultMessage and messages";
             }
 
             if (string.IsNullOrWhiteSpace(AccountSid))
@@ -119,13 +161,46 @@ namespace bulkdial
                 yield return $"fromNumber \"{FromNumber}\" should be {Program.NumberFormat}";
             }
 
-            if (string.IsNullOrWhiteSpace(TwimlUrl))
+            foreach (string name in Messages?.Keys ?? Enumerable.Empty<string>())
             {
-                yield return "twimlUrl is missing";
+                string problem = FindProblem(() => Message.Parse(Messages[name]));
+                if (problem != null)
+                {
+                    yield return $"message \"{name}\" {problem}";
+                }
             }
-            else if (!Uri.TryCreate(TwimlUrl, UriKind.Absolute, out Uri url) || url.Scheme != Uri.UriSchemeHttps)
+
+            if (!string.IsNullOrWhiteSpace(DefaultMessage))
             {
-                yield return "twimlUrl should be a full address starting with https://";
+                if (FindMessageName(DefaultMessage) == null)
+                {
+                    yield return $"defaultMessage is \"{DefaultMessage}\", but there is no message with that name";
+                }
+            }
+            else if (string.IsNullOrWhiteSpace(TwimlUrl))
+            {
+                yield return "defaultMessage is missing. It should be the name of one of your messages";
+            }
+            else
+            {
+                string problem = FindProblem(() => Message.ParseUrl(TwimlUrl));
+                if (problem != null)
+                {
+                    yield return $"twimlUrl {problem}";
+                }
+            }
+        }
+
+        private static string FindProblem(Action parse)
+        {
+            try
+            {
+                parse();
+                return null;
+            }
+            catch (FormatException ex)
+            {
+                return ex.Message;
             }
         }
     }
