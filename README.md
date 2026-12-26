@@ -150,4 +150,5 @@ you. Git ignores that file. Never put real details in `bulkdial.example.json`.
 
 ## Licence
 
-[MIT](LICENSE)
+[MIT](LICENSE). The download also contains other software, listed in
+[THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt) with its licences.

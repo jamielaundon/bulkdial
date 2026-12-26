@@ -42,8 +42,14 @@ jobs:
           echo "$output"
           grep -q "There is no settings file" <<< "$output"
 
-      - name: Add the README and licence
-        run: cp README.md LICENSE publish/
+      - name: Add the README
+        run: cp README.md publish/
+
+      - name: Check that the licences are included
+        run: |
+          for file in LICENSE THIRD-PARTY-NOTICES.txt DOTNET-LICENSE.txt DOTNET-THIRD-PARTY-NOTICES.txt; do
+            test -s "publish/$file" || { echo "::error::$file is missing"; exit 1; }
+          done
 
       - uses: actions/upload-artifact@v6
         with:
