@@ -131,9 +131,14 @@ go to **Actions > Build > Run workflow**. When it finishes, download
 
 **Publish a release.**
 
-1. Increase `<Version>` in `src/bulkdial/bulkdial.csproj` and merge to `main`.
-2. Go to **Actions > Build > Run workflow**, choose `main`, tick **Publish a
-   release** and run it.
+1. Open [Draft a new release](https://github.com/jamielaundon/bulkdial/releases/new).
+2. Under the tag menu, type a new version such as `v1.2.0` and choose to create it
+   on publish.
+3. Click **Publish release**.
+
+The zip is added to the release a few minutes later, once the build passes. The tag
+must start with `v`, and it sets the program's version number. Pushing a version tag
+with git does the same thing, and creates the release for you.
 
 **Build on your own computer.** Install the
 [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), then run this
@@ -150,4 +155,5 @@ you. Git ignores that file. Never put real details in `bulkdial.example.json`.
 
 ## Licence
 
-[MIT](LICENSE)
+[MIT](LICENSE). The download also contains other software, listed in
+[THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt) with its licences.
