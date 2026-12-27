@@ -131,6 +131,9 @@ go to **Actions > Build > Run workflow**. When it finishes, download
 
 **Publish a release.**
 
+Add the new version to the [version history](#version-history) and merge it to
+`main`. Then:
+
 1. Open [Draft a new release](https://github.com/jamielaundon/bulkdial/releases/new).
 2. Under the tag menu, type a new version such as `v1.2.0` and choose to create it
    on publish.
@@ -152,6 +155,24 @@ You can keep a `bulkdial.json` in `src/bulkdial` and the build will copy it for
 you. Git ignores that file. Never put real details in `bulkdial.example.json`.
 
 **In scripts,** the exit code is 0 if every call started and 1 if anything failed.
+
+## Version history
+
+### 1.2.0 (26 December 2026)
+
+- The download now includes the licences of the third-party software it contains.
+
+### 1.1.0 (24 December 2026)
+
+- Added named messages, set with `messages` and `defaultMessage`. Each can be plain
+  text, a list of lines, TwiML or a web address.
+- You can choose a message by adding its name to the command.
+- The help now lists your messages.
+- Settings files that use `twimlUrl` still work.
+
+### 1.0.0 (24 December 2026)
+
+- First release.
 
 ## Licence
 
